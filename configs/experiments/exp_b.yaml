@@ -1,0 +1,9 @@
+name: B
+question: Do spatiotemporal DL models outperform conventional ML?
+models: [cnn_unet, cnn_lstm, convlstm]
+compare_to: A.best_gbm
+splits: [temporal, spatiotemporal]
+horizons_h: [24, 48, 72]
+history_days: [7, 14, 30]
+ablations: [no_FH, no_VH]
+seeds: 5

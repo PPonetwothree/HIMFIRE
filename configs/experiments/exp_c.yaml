@@ -1,0 +1,8 @@
+name: C
+question: Do models trained in one Himalayan state generalise to the other?
+models: [best_gbm, best_dl, b0_climatology, b2_fwi]
+train_test_pairs: [[UK, HP], [HP, UK], [both, both]]
+temporal_split: temporal     # same years as the primary split
+horizons_h: [48, 24, 72]
+exclude_features: [state_is_uk]
+diagnostics: [transfer_gap, per_state_calibration, feature_psi]

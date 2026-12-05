@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+data/*
+!data/README.md
+results/*
+!results/README.md
+!results/TEST_LOG.md
+app/web/node_modules/
+app/web/.next/
+mlruns/

@@ -1,0 +1,27 @@
+optuna_trials: 50
+selection_metric: pr_auc
+negative_ratio: 20
+logistic_regression: {penalty: l2, C: [0.001, 10.0], class_weight: balanced}
+random_forest:
+  n_estimators: [300, 1000]
+  max_depth: [8, null]
+  min_samples_leaf: [1, 50]
+  max_features: [sqrt, 0.5]
+  class_weight: balanced_subsample
+xgboost:
+  tree_method: hist
+  max_depth: [3, 10]
+  learning_rate: [0.01, 0.2]
+  subsample: [0.5, 1.0]
+  colsample_bytree: [0.5, 1.0]
+  min_child_weight: [1, 50]
+  reg_lambda: [0.0, 10.0]
+  early_stopping_rounds: 100
+lightgbm:
+  num_leaves: [15, 255]
+  learning_rate: [0.01, 0.2]
+  feature_fraction: [0.5, 1.0]
+  bagging_fraction: [0.5, 1.0]
+  min_data_in_leaf: [20, 500]
+  lambda_l2: [0.0, 10.0]
+mlp: {layers: [3, 4], units: [128, 512], dropout: [0.1, 0.4], loss: focal}

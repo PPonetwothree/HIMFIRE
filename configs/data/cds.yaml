@@ -1,0 +1,21 @@
+# BLUEPRINT §4.2. Needs cdsapi>=0.7.7 and ~/.cdsapirc; accept each licence on the CDS site first.
+area_nwse: [33.5, 75.3, 28.5, 81.3]
+out_dir: data/raw/cds
+datasets:
+  era5_land:
+    id: reanalysis-era5-land
+    variable_groups:
+      thermo: [2m_temperature, 2m_dewpoint_temperature, skin_temperature, surface_pressure]
+      water_energy: [total_precipitation, volumetric_soil_water_layer_1, surface_solar_radiation_downwards]
+      wind: [10m_u_component_of_wind, 10m_v_component_of_wind]
+    hours: all
+  era5_land_orography:
+    id: reanalysis-era5-land
+    variables: [geopotential]   # invariant; request a single time step
+  cems_fwi:
+    id: cems-fire-historical-v1   # VERIFY id and request keys at download time
+    variables: [fire_weather_index, fine_fuel_moisture_code, duff_moisture_code,
+                drought_code, initial_spread_index, build_up_index]
+downscaling:
+  lapse_rate_k_per_km: -6.5
+  apply_lapse_rate: true       # ablation switch

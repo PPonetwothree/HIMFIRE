@@ -1,0 +1,92 @@
+# Single source of truth for features (BLUEPRINT §7).
+# window_days: [start_offset, end_offset] relative to issue day t (0 = t). end_offset must be <= 0.
+# availability_lag_days: extra delay before data for a day can be used (0 = usable at end of day).
+groups:
+  W:
+    - {name: tmax, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: tmean, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: tmin, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: rh_min, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: rh_mean, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: vpd_max, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: precip, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: wind_mean, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: wind_max, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: u10, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: v10, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: ssrd, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+    - {name: swvl1, source: era5_land, window_days: [0, 0], availability_lag_days: 0}
+  WH:
+    - {name: precip_sum_3d, window_days: [-2, 0], availability_lag_days: 0}
+    - {name: precip_sum_7d, window_days: [-6, 0], availability_lag_days: 0}
+    - {name: precip_sum_14d, window_days: [-13, 0], availability_lag_days: 0}
+    - {name: precip_sum_30d, window_days: [-29, 0], availability_lag_days: 0}
+    - {name: consecutive_dry_days, window_days: [-29, 0], availability_lag_days: 0, params: {dry_mm: 1.0}}
+    - {name: rain_deficit_14d, window_days: [-13, 0], availability_lag_days: 0, climatology: train_years}
+    - {name: rain_deficit_30d, window_days: [-29, 0], availability_lag_days: 0, climatology: train_years}
+    - {name: tmax_mean_3d, window_days: [-2, 0], availability_lag_days: 0}
+    - {name: tmax_mean_7d, window_days: [-6, 0], availability_lag_days: 0}
+    - {name: vpd_mean_3d, window_days: [-2, 0], availability_lag_days: 0}
+    - {name: vpd_mean_7d, window_days: [-6, 0], availability_lag_days: 0}
+    - {name: wind_mean_7d, window_days: [-6, 0], availability_lag_days: 0}
+    - {name: swvl1_anomaly, window_days: [0, 0], availability_lag_days: 0, climatology: train_years}
+    - {name: days_since_rain_10mm, window_days: [-60, 0], availability_lag_days: 0}
+  FD:
+    - {name: fwi, source: cems_fwi, window_days: [0, 0], availability_lag_days: 0}
+    - {name: ffmc, source: cems_fwi, window_days: [0, 0], availability_lag_days: 0}
+    - {name: dmc, source: cems_fwi, window_days: [0, 0], availability_lag_days: 0}
+    - {name: dc, source: cems_fwi, window_days: [0, 0], availability_lag_days: 0}
+    - {name: isi, source: cems_fwi, window_days: [0, 0], availability_lag_days: 0}
+    - {name: bui, source: cems_fwi, window_days: [0, 0], availability_lag_days: 0}
+  V:
+    - {name: ndvi_8d, source: mod09ga, window_days: [-7, 0], availability_lag_days: 0}
+    - {name: evi_8d, source: mod09ga, window_days: [-7, 0], availability_lag_days: 0}
+    - {name: ndmi_8d, source: mod09ga, window_days: [-7, 0], availability_lag_days: 0}
+    - {name: nbr_8d, source: mod09ga, window_days: [-7, 0], availability_lag_days: 0}
+    - {name: ndvi_mod13, source: mod13a2, window_days: [-16, -1], availability_lag_days: 0}
+  VH:
+    - {name: ndmi_change_16d, window_days: [-23, 0], availability_lag_days: 0}
+    - {name: ndmi_change_32d, window_days: [-39, 0], availability_lag_days: 0}
+    - {name: ndmi_anomaly, window_days: [-7, 0], availability_lag_days: 0, climatology: train_years}
+    - {name: ndvi_anomaly, window_days: [-7, 0], availability_lag_days: 0, climatology: train_years}
+  T:
+    - {name: elev_mean, static: true}
+    - {name: elev_std, static: true}
+    - {name: slope_mean, static: true}
+    - {name: slope_p90, static: true}
+    - {name: northness, static: true}
+    - {name: eastness, static: true}
+    - {name: tri, static: true}
+    - {name: tpi_1km, static: true}
+    - {name: tpi_5km, static: true}
+    - {name: heat_load, static: true}
+  L:
+    - {name: frac_tree, static: true}
+    - {name: frac_shrub, static: true}
+    - {name: frac_grass, static: true}
+    - {name: frac_crop, static: true}
+    - {name: frac_built, static: true}
+    - {name: frac_bare, static: true}
+    - {name: mcd12q1_class_prev_year, static: false, window_days: [-366, -1]}
+    - {name: treecover2000, static: true}
+  H:
+    - {name: dist_road_km, static: true}
+    - {name: dist_settlement_km, static: true}
+    - {name: built_fraction, static: true}
+    - {name: log_population, static: true}
+  FH:
+    - {name: det_cell_1d, window_days: [0, 0], availability_lag_days: 0}
+    - {name: det_cell_3d, window_days: [-2, 0], availability_lag_days: 0}
+    - {name: det_cell_7d, window_days: [-6, 0], availability_lag_days: 0}
+    - {name: det_cell_30d, window_days: [-29, 0], availability_lag_days: 0}
+    - {name: det_nbr3_1d, window_days: [0, 0], availability_lag_days: 0}
+    - {name: det_nbr3_3d, window_days: [-2, 0], availability_lag_days: 0}
+    - {name: det_nbr7_7d, window_days: [-6, 0], availability_lag_days: 0}
+    - {name: days_since_det, window_days: [-365, 0], availability_lag_days: 0}
+    - {name: fire_freq_clim, climatology: train_years, static: true}
+    - {name: frp_max_7d, window_days: [-6, 0], availability_lag_days: 0}
+  C:
+    - {name: doy_sin, window_days: [0, 0]}
+    - {name: doy_cos, window_days: [0, 0]}
+    - {name: state_is_uk, static: true, exclude_in: [cross_regional]}
+forbidden_features: [lat, lon, x, y, cell_id, block_id]

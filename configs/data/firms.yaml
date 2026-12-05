@@ -1,0 +1,15 @@
+# BLUEPRINT §4.1
+api_base: https://firms.modaps.eosdis.nasa.gov/api/area/csv
+availability_url: https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv
+map_key_env: FIRMS_MAP_KEY
+day_range: 10                  # API maximum
+sleep_seconds: 1.0             # throttle between requests
+sources:
+  primary: VIIRS_SNPP_SP
+  nrt_gap_fill: VIIRS_SNPP_NRT # flagged; only for dates not yet in SP
+  sensitivity: [MODIS_SP, VIIRS_NOAA20_SP]
+filters:
+  type_keep: [0]               # presumed vegetation fire (SP only)
+  viirs_confidence_keep: [n, h]   # nominal, high; 'l' for sensitivity
+  modis_confidence_min: 30
+out_dir: data/raw/firms
