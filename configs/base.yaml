@@ -1,0 +1,60 @@
+# Frozen scope (BLUEPRINT §2). Changes require docs/DECISIONS.md entry.
+project: himfire
+study_area:
+  # Region presets share one master grid, so cells align and cell ids stay stable when a
+  # region is added later. See docs/DECISIONS.md (2026-12-05: Uttarakhand first).
+  active_region: uk
+  master_region: uk_hp
+  regions:
+    uk:
+      states: [Uttarakhand]
+      bbox_wsen: [77.3, 28.5, 81.3, 31.7]    # Uttarakhand + ~0.2 deg buffer
+    hp:
+      states: [Himachal Pradesh]
+      bbox_wsen: [75.3, 30.1, 79.3, 33.5]
+    uk_hp:
+      states: [Uttarakhand, Himachal Pradesh]
+      bbox_wsen: [75.3, 28.5, 81.3, 33.5]
+  state_codes: {Uttarakhand: UK, Himachal Pradesh: HP}
+  divisions:                               # Uttarakhand districts -> division (Experiment C)
+    garhwal: [Uttarkashi, Chamoli, Rudraprayag, Tehri Garhwal, Dehradun, Pauri Garhwal, Haridwar]
+    kumaon: [Pithoragarh, Bageshwar, Almora, Champawat, Nainital, Udham Singh Nagar]
+  boundaries:
+    preferred: survey_of_india_bhuvan
+    fallback: geoboundaries_adm1          # or gadm_4.1
+    path: data/external/boundaries/states.gpkg
+  context_buffer_km: 10                    # cells kept outside the state for neighbourhood/CNN context
+period:
+  start: "2012-01-20"                      # VIIRS S-NPP record start
+  end: "2025-12-31"
+season:
+  start_mmdd: "02-01"
+  end_mmdd: "06-30"
+  min_share_of_detections: 0.85            # Phase 1 EDA check
+time:
+  timezone: Asia/Kolkata                   # IST, UTC+05:30
+  issue_time_local: "23:59"
+grid:
+  crs_proj4: "+proj=aea +lat_1=29.5 +lat_2=32.5 +lat_0=31 +lon_0=78.3 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
+  cell_size_m: 1000
+masks:
+  forest_domain:
+    min_tree_fraction: 0.30
+    max_crop_fraction: 0.20
+    max_elevation_m: 4500
+    sensitivity_tree_fraction: [0.10, 0.30, 0.50]
+horizons_h: [24, 48, 72]
+storage:
+  # Disk-saving rules (BLUEPRINT §4.7)
+  dynamic_dtype: float16
+  season_days_only: true                   # cube holds season days; history months only in raw
+  static_stored_once: true
+  keep_cells: in_state_plus_buffer         # cells beyond context_buffer_km are dropped
+  era5_months: [12, 1, 2, 3, 4, 5, 6]      # Dec of previous year for 60-day history features
+  delete_raw_after_processing: false       # set true once interim files are verified
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  results: results
+seed: 20260101

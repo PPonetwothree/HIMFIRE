@@ -1,0 +1,8 @@
+# BLUEPRINT §6
+source: VIIRS_SNPP_SP
+horizons_h: [24, 48, 72]
+targets:
+  y_any: {}
+  y_new: {neighbourhood: 3, lookback_days: 3}
+primary_target: y_any
+drop_if_any_invalid_day: true

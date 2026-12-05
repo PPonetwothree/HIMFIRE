@@ -1,0 +1,15 @@
+patch_size: 64
+train_stride: 32
+history_days: [7, 14, 30]
+horizons_h: [24, 48, 72]
+seeds: [0, 1, 2, 3, 4]
+optimizer: {name: adamw, lr: 1.0e-3, weight_decay: 1.0e-4}
+schedule: {name: cosine, warmup_epochs: 2}
+batch_size: 16
+max_epochs: 60
+early_stopping: {metric: val_pr_auc, patience: 8}
+loss: {name: focal, alpha: [0.25, 0.5, 0.75], gamma: 2.0, alternative: weighted_bce}
+architectures:
+  cnn_unet: {channels: [32, 64, 128]}
+  cnn_lstm: {encoder_channels: [32, 64, 128], downsample: 4, lstm_hidden: 128, lstm_layers: [1, 2]}
+  convlstm: {encoder_channels: 64, hidden: [64, 64], kernel: 3}

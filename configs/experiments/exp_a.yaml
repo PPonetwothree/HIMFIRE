@@ -1,0 +1,21 @@
+name: A
+question: How well can conventional ML predict future fire occurrence from environmental conditions?
+models: [b0_climatology, b1_persistence, b2_fwi, b3_logreg, random_forest, xgboost, lightgbm, mlp]
+splits: [temporal, spatiotemporal]
+horizons_h: [24, 48, 72]
+targets: [y_any, y_new]
+feature_groups: [W, WH, FD, V, VH, T, L, H, FH, C]
+ablation:
+  model: best_gbm
+  horizon_h: 48
+  sets:
+    - [W]
+    - [W, WH]
+    - [W, WH, V]
+    - [W, WH, V, VH]
+    - [W, WH, V, VH, T]
+    - [W, WH, V, VH, T, L]
+    - [W, WH, V, VH, T, L, H]
+    - [W, WH, V, VH, T, L, H, FH]
+    - all
+  leave_one_group_out: true
