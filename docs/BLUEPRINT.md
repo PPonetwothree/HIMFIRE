@@ -12,7 +12,7 @@ Companion documents: [`PRD.md`](PRD.md) (what gets built, milestones, acceptance
 
 ### 1.1 Core research question
 
-Can multi-source satellite, meteorological, topographic and vegetation data be integrated into ML and DL models to predict **satellite-observed** forest fire occurrence at 1 km resolution, with 24/48/72 h lead time, in Uttarakhand and Himachal Pradesh, and how well do those models transfer between the two states?
+Can multi-source satellite, meteorological, topographic and vegetation data be integrated into ML and DL models to predict **satellite-observed** forest fire occurrence at 1 km resolution, with 24/48/72 h lead time, in Uttarakhand, and how well do those models transfer between its two divisions, Garhwal (west) and Kumaon (east)?
 
 ### 1.2 Headline contribution
 
@@ -26,7 +26,7 @@ Decision rules are fixed **before** any test-set evaluation. "Better" always mea
 |----|-----------|------------|----------------|---------------|
 | H1 | Weather + vegetation + terrain beats weather-only | A, ablation A-abl | PR-AUC (temporal test) | CI of PR-AUC(all) − PR-AUC(weather-only) > 0 for the best tabular model |
 | H2 | Spatiotemporal DL beats conventional ML | B vs A | PR-AUC (temporal and spatiotemporal test) | CI of PR-AUC(best DL) − PR-AUC(best GBM) > 0 at ≥2 of 3 horizons |
-| H3 | Models transfer across states, with degradation | C | PR-AUC, Brier, ECE | Report transfer gap = in-region − cross-region. H3a "transfers": cross-region PR-AUC CI lower bound > climatology baseline. H3b "degrades": gap CI > 0 |
+| H3 | Models transfer across regions (Garhwal ↔ Kumaon), with degradation | C | PR-AUC, Brier, ECE | Report transfer gap = in-region − cross-region. H3a "transfers": cross-region PR-AUC CI lower bound > climatology baseline. H3b "degrades": gap CI > 0 |
 | H4 | XAI identifies the drivers most associated with fire | SHAP track | Grouped mean \|SHAP\| | Descriptive. Stability required: driver ranking Kendall τ ≥ 0.7 across 5 seeds/folds before any claim |
 | H5 | Vegetation dryness history and drought indicators improve early warning | A-abl, B | PR-AUC, recall at fixed alarm budget | CI of (all) − (all minus dryness-history group) > 0 |
 
@@ -40,7 +40,7 @@ The target is **satellite-observed active fire detection** (a thermal anomaly se
 
 | Parameter | Frozen choice | Notes |
 |-----------|---------------|-------|
-| Study area | Uttarakhand (UK) + Himachal Pradesh (HP) | J&K, Ladakh, Sikkim are extensions (§14) |
+| Study area | Uttarakhand (UK) only: 13 districts in two divisions, Garhwal and Kumaon | Narrowed from UK + HP on 2026-12-05 to keep data to ~10 GB (`docs/DECISIONS.md`). HP, J&K, Sikkim are extensions (§14) |
 | Period | 2012-01-20 → 2025-12-31 | VIIRS S-NPP record starts 2012-01-20. Confirm SP availability for 2025 at download time |
 | Modelling season | 1 Feb → 30 Jun each year | Must be confirmed in Phase 1 EDA: report the share of forest-domain detections inside the window. If < 85%, revisit before modelling. All-year run is a sensitivity analysis |
 | Spatial resolution | 1 km equal-area grid (§3) | VIIRS 375 m kept for a sensitivity analysis |
@@ -61,13 +61,13 @@ Changes to this table require a dated entry in `docs/DECISIONS.md` (created at f
 ### 3.1 Boundaries
 
 - **Preferred source:** official state boundaries from Survey of India / ISRO Bhuvan, if obtainable in a usable vector format and licence.
-- **Fallback:** geoBoundaries (ADM1) or GADM 4.1 ADM1 for Uttarakhand and Himachal Pradesh, and ADM2 for district filtering in the app.
-- International and disputed boundaries are depicted differently across sources. UK and HP both touch international borders (Nepal, China). The app and paper figures must carry a boundary disclaimer and state the source used. Do not mix sources within one figure.
+- **Fallback:** geoBoundaries (ADM1) or GADM 4.1 ADM1 for Uttarakhand, and ADM2 (districts) for division assignment and app filtering.
+- International and disputed boundaries are depicted differently across sources. Uttarakhand borders Nepal and China. The app and paper figures must carry a boundary disclaimer and state the source used. Do not mix sources within one figure.
 - Stored as `data/external/boundaries/states.gpkg` and `districts.gpkg` with a `source` and `version` column.
 
 ### 3.2 Bounding box
 
-Approximate combined extent (WGS84): lon 75.5–81.1 E, lat 28.7–33.3 N. Download bbox with a ~0.2° buffer: **`75.3, 28.5, 81.3, 33.5`** (W, S, E, N). The buffer feeds neighbourhood features and CNN context at the edges.
+Uttarakhand extent (WGS84): about lon 77.5–81.1 E, lat 28.7–31.5 N. Download bbox with a ~0.2° buffer: **`77.3, 28.5, 81.3, 31.7`** (W, S, E, N). The buffer feeds neighbourhood features and CNN context at the edges.
 
 ### 3.3 Grid definition
 
@@ -75,15 +75,16 @@ Approximate combined extent (WGS84): lon 75.5–81.1 E, lat 28.7–33.3 N. Downl
   `+proj=aea +lat_1=29.5 +lat_2=32.5 +lat_0=31 +lon_0=78.3 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs`
   Equal area so that every cell is exactly 1 km², which keeps fire counts and rates comparable across latitude. (UTM would split the area across zones 43N/44N.)
 - **Cell size:** 1000 m. Origin snapped to whole kilometres.
-- **Grid extent:** the buffered bbox projected to `HIMFIRE-AEA`, snapped outward. `himfire grid-info` gives 559 rows × 588 columns (328,692 cells), upper-left corner (−294,000 m, 281,000 m). *Estimate:* ~110k cells fall inside the two states (combined area ≈ 109,000 km²); the exact count comes from the boundary file.
-- **Cell id:** `cell_id = row * n_cols + col` (int32), plus `state` (UK/HP/outside) and `district` attributes.
+- **Grid extent:** one *master* grid covers the original UK + HP bbox (559 × 588 cells, upper-left corner −294,000 m, 281,000 m), so that HP can be added later without changing any cell id. The active region is a window of it. For Uttarakhand (bbox `77.3, 28.5, 81.3, 31.7`), `himfire grid-info` gives 360 rows × 392 columns (141,120 cells) at master offset (row 199, col 196). *Estimate:* ~53,500 cells fall inside the state (area ≈ 53,500 km²); the exact count comes from the boundary file.
+- **Cell id:** master id `cell_id = master_row * 588 + master_col` (int32), plus `division` (Garhwal/Kumaon/outside) and `district` attributes.
 - Implemented in `src/himfire/grid.py`. Every raster product is resampled onto this grid; nothing is modelled on native grids.
 
 ### 3.4 Masks
 
 | Mask | Definition | Use |
 |------|-----------|-----|
-| `in_state` | Cell centroid inside UK or HP polygon | Evaluation population |
+| `in_state` | Cell centroid inside the Uttarakhand polygon | Evaluation population |
+| `division` | Garhwal = Uttarkashi, Chamoli, Rudraprayag, Tehri Garhwal, Dehradun, Pauri Garhwal, Haridwar. Kumaon = Pithoragarh, Bageshwar, Almora, Champawat, Nainital, Udham Singh Nagar | Experiment C regions, stratification |
 | `forest_domain` | Tree-cover fraction ≥ 0.30 **and** cropland fraction < 0.20 (ESA WorldCover 2021), elevation < 4500 m | Primary modelling and evaluation domain. Thresholds are config values with a sensitivity analysis (0.1/0.3/0.5) |
 | `static_hotspot` | Cells with FIRMS `type ≠ 0` or persistent detections in > 30% of days of any non-season month | Excluded (industrial and other static heat sources) |
 | `valid_day` | Day with VIIRS data available (from FIRMS data-availability endpoint) | Days with sensor outages are dropped, not labelled 0 |
@@ -115,7 +116,7 @@ All downloaders live in `src/himfire/download/`, read credentials from environme
 |------|--------|
 | Primary | **ERA5-Land hourly** (0.1°, ~9 km), better than ERA5 (0.25°) in steep terrain |
 | Supplementary | ERA5 single levels hourly (0.25°) for any variable missing from ERA5-Land; ERA5-Land orography (geopotential) for lapse-rate correction |
-| Fire-danger baseline | Copernicus EMS historical fire danger indices (Canadian FWI system: FWI, FFMC, DMC, DC, ISI, BUI). CDS dataset id `cems-fire-historical-v1` (verify id and licence at download time) |
+| Fire-danger baseline | Copernicus EMS historical fire danger indices (Canadian FWI system: FWI, FFMC, DMC, DC, ISI, BUI), dataset `cems-fire-historical-v1`, system version 4_1, 0.25° grid (~31 km native). Hosted on the **Early Warning Data Store** (`https://ewds.climate.copernicus.eu/api`), not the CDS: same ECMWF login, separate licence acceptance. Licence CC-BY |
 | Variables (ERA5-Land) | `2m_temperature`, `2m_dewpoint_temperature`, `total_precipitation`, `10m_u_component_of_wind`, `10m_v_component_of_wind`, `volumetric_soil_water_layer_1`, `surface_solar_radiation_downwards`, `skin_temperature`, `surface_pressure` |
 | Access | `cdsapi >= 0.7.7`, `~/.cdsapirc` with `url: https://cds.climate.copernicus.eu/api` and `key: <personal access token>`. Accept each dataset's licence on its CDS page once before the first request |
 | Request chunking | One request per variable-group × month over the bbox `area = [33.5, 75.3, 28.5, 81.3]` (N, W, S, E), NetCDF output. ~170 months × 2–3 groups |
@@ -165,9 +166,18 @@ Terra and Aqua are past their design life and orbits have drifted in recent year
 
 The OSM snapshot is from the download date, not historical; this is a stated limitation (roads built after 2012 are treated as always present).
 
-### 4.7 Data volume (*estimates*)
+### 4.7 Data volume and storage rules (*estimates*, Uttarakhand only)
 
-Grid ~320k cells × ~2,100 season days (14 seasons × 150 d) × ~60 float16 channels ≈ **80 GB** as a Zarr datacube (compressed smaller). Raw ERA5-Land for the bbox ≈ 15–30 GB. Plan for ~250 GB of working disk. Tabular training sets are sampled (§7.3) and fit in RAM.
+| Item | Estimate |
+|------|----------|
+| FIRMS detections (all sensors) | < 0.1 GB |
+| ERA5-Land hourly, Dec–Jun, 2011–2025, bbox | ~2 GB |
+| CEMS fire danger (0.25°) | < 0.1 GB |
+| Earth Engine exports (MODIS indices daily, season only; terrain, land cover static) | ~3 GB |
+| Datacube (in-state + 10 km buffer cells, season days, float16, static layers stored once, Zarr-compressed) | ~3–5 GB |
+| **Total** | **~10 GB** |
+
+Rules in `configs/base.yaml → storage`: float16 dynamic channels; only season days in the cube (history months stay in raw files); static layers stored once, not per day; cells beyond the 10 km context buffer dropped; raw files can be deleted after interim files are verified. Tabular training sets are sampled (§7.3) and fit in RAM.
 
 ---
 
@@ -233,9 +243,9 @@ All features for sample (i, t) use only information available by the issue time 
 | **L: land cover / fuel** | WorldCover fractions, MCD12Q1 class (y−1), tree cover 2000, recent forest loss flag, canopy height | static or y−1 |
 | **H: human access** | distance to road, distance to settlement, built-up fraction, log population | static |
 | **FH: fire history** | detections in cell over last 1/3/7/30 d; detections in 3×3 and 7×7 neighbourhood last 1/3/7 d; days since last detection in cell; same-cell fire frequency in training years (climatology); FRP max last 7 d | ≤ t |
-| **C: calendar / location** | day-of-season (sin/cos of DOY), state indicator | — |
+| **C: calendar / location** | day-of-season (sin/cos of DOY), division indicator | — |
 
-`state` is included in within-region experiments and **excluded** in cross-regional Experiment C. Raw lat/lon and `cell_id` are never features (they allow memorisation and break spatial validation).
+`division` is included in within-region experiments and **excluded** in cross-regional Experiment C. Raw lat/lon and `cell_id` are never features (they allow memorisation and break spatial validation).
 
 ### 7.2 Derived-variable formulas
 
@@ -251,7 +261,7 @@ All features for sample (i, t) use only information available by the issue time 
 The full population (forest-domain cells × season days) is ~10⁸ cell-days. For training tabular models:
 
 - Keep **all positives**.
-- Sample negatives at a fixed ratio (default 1:20, config), stratified by state × month × elevation band, with sample weight = 1/sampling rate so weighted statistics stay unbiased.
+- Sample negatives at a fixed ratio (default 1:20, config), stratified by division × month × elevation band, with sample weight = 1/sampling rate so weighted statistics stay unbiased.
 - Probabilities from models trained on subsampled data are corrected back to the population base rate before calibration: `p = p_s / (p_s + (1 − p_s) / w)`, with w the negative weight.
 - **Validation and test sets are never subsampled**: metrics are computed on the full forest-domain population of the held-out space-time.
 - No SMOTE or other synthetic oversampling.
@@ -343,14 +353,14 @@ After final evaluation, refit on 2012–2022 with frozen hyperparameters for the
 
 - Blocks: 25 × 25 km squares on the grid, clipped to the study area.
 - Block size check: in Phase 3, fit an empirical variogram of key features and of the B0 residuals; if the autocorrelation range exceeds 25 km, increase block size to the range. Record the result.
-- 5 folds, blocks assigned to balance positive counts and state shares (greedy assignment, fixed seed).
+- 5 folds, blocks assigned to balance positive counts and division shares (greedy assignment, fixed seed).
 - Buffer: cells within 10 km of a test block are excluded from training in that fold.
 - Spatial CV uses training+validation years (2012–2022) for development; reported numbers come from the spatiotemporal combination below.
 
 ### 9.4 Other holdouts
 
 - **Spatiotemporal (strictest):** train on train-years × train-blocks, test on test-years × test-blocks.
-- **Cross-regional (Experiment C):** train on one state's train years, test on the other state's test years; the in-region test on the same test years gives the transfer gap. Both directions. A "pooled" model trained on both states is the reference.
+- **Cross-regional (Experiment C):** train on one division's train years (Garhwal or Kumaon), test on the other division's test years; the in-region test on the same test years gives the transfer gap. Both directions. A "pooled" model trained on all of Uttarakhand is the reference. A 10 km buffer along the division boundary is excluded from training. The two divisions share a climate regime, so this is a weaker test of generalisation than the original cross-state design; the paper must say so.
 - **Seasonal / leave-one-season-out:** within 2012–2022, hold out one fire season at a time to measure year-to-year variance (robustness, not a headline metric).
 
 ### 9.5 Metrics and statistics
@@ -359,7 +369,7 @@ Computed on the full held-out population (forest-domain, valid days, season wind
 
 - Threshold-free: **PR-AUC (headline)**, ROC-AUC, Brier score, ECE.
 - At a threshold chosen on validation (maximum F2, since recall matters more for warnings) and at fixed alarm budgets (top 1%, 5%, 10% of cell-days): precision, recall, F1, F2, **false alarms per 1,000 cell-days**, and fire capture rate (share of positives inside the top-k% risk cells).
-- Report everything per horizon, per state, and per month.
+- Report everything per horizon, per division, and per month.
 - Uncertainty: **block bootstrap** (resample 25 km spatial blocks × 7-day time blocks, 1,000 replicates) for 95% CIs; paired bootstrap of metric differences for model comparisons. No DeLong test (assumes independence).
 - Multiple comparisons: hypotheses H1, H2, H3b, H5 are the confirmatory tests; everything else is exploratory and labelled so.
 
@@ -372,7 +382,7 @@ Computed on the full held-out population (forest-domain, valid days, season wind
 | **A** | How well can conventional ML predict future fire occurrence from environmental conditions? | B0–B3, LR, RF, XGBoost, LightGBM, MLP | Temporal; spatiotemporal | 24/48/72 | Table A1 (all metrics), PR curves, reliability diagrams |
 | **A-abl** | Value of each data source (H1, H5) | Best GBM | Temporal | 48 (all for final) | Feature-group ablation table: W; W+WH; W+WH+V; W+WH+V+VH; +T; +L; +H; +FH; all; all − each group |
 | **B** | Do spatiotemporal DL models beat tabular ML? (H2) | CNN, CNN-LSTM, ConvLSTM | Temporal; spatiotemporal | 24/48/72 | Table B1 vs best A model, window ablation (7/14/30), FH/VH ablation |
-| **C** | Do models transfer between UK and HP? (H3) | Best GBM, best DL, B0, B2 | UK→HP, HP→UK, pooled | 48 (primary), 24/72 | Transfer-gap table, per-state calibration, feature-distribution shift (PSI per feature) |
+| **C** | Do models transfer between Garhwal and Kumaon? (H3) | Best GBM, best DL, B0, B2 | Garhwal→Kumaon, Kumaon→Garhwal, pooled | 48 (primary), 24/72 | Transfer-gap table, per-division calibration, feature-distribution shift (PSI per feature) |
 | **X** | Which drivers matter, where and when? (H4) | Best GBM (TreeSHAP); best DL (IG) | Temporal test | 48 | §11 outputs |
 
 Each experiment is a config in `configs/experiments/` and runs with `himfire run-experiment <config>`; outputs are written to `results/<exp>/<run_id>/` with the config, git commit, data manifest hash, metrics JSON and predictions.
@@ -387,7 +397,7 @@ Each experiment is a config in `configs/experiments/` and runs with `himfire run
   1. Global importance (mean |SHAP| per feature and per group).
   2. Local explanations for the top-100 highest-risk test cell-days and for false negatives.
   3. Seasonal importance (by month).
-  4. State-wise importance (UK vs HP), linked to Experiment C.
+  4. Division-wise importance (Garhwal vs Kumaon), linked to Experiment C.
   5. Interactions: SHAP interaction values for humidity × wind × NDMI; wind effect stratified by elevation band; slope dependence plots.
 - **Stability gate:** recompute on 5 bootstrap resamples and across spatial folds; only report rankings with Kendall τ ≥ 0.7.
 - **Wording rule:** SHAP describes the model's associations, not causes. Paper text must say "associated with higher predicted risk", never "causes".
@@ -422,6 +432,7 @@ Each experiment is a config in `configs/experiments/` and runs with `himfire run
 
 ## 14. Extensions (out of frozen scope)
 
+- **Himachal Pradesh as a cross-state test region** (bbox preset `hp` already in `configs/base.yaml`; about 12 GB more). This restores the original cross-state version of H3.
 - External generalisation test on Jammu & Kashmir or Sikkim (same pipeline, new bbox, test-only).
 - Fire spread model for already-detected fires (separate study; do not conflate with occurrence).
 - Operational mode with NWP forecasts (e.g. ECMWF open data or GFS) and NRT FIRMS.
@@ -434,4 +445,4 @@ Each experiment is a config in `configs/experiments/` and runs with `himfire run
 
 Data: NASA FIRMS (VIIRS 375 m VNP14IMGML, MODIS MCD14ML C6.1); ERA5-Land (Muñoz-Sabater et al., 2021); CEMS fire danger historical; MODIS C6.1 products; Sentinel-2; Copernicus DEM GLO-30; ESA WorldCover; Hansen GFC; GHSL; WorldPop; OpenStreetMap.
 Method: Lundberg & Lee (SHAP); Shi et al. 2015 (ConvLSTM); Roberts et al. 2017 (cross-validation for structured data); Lin et al. 2017 (focal loss).
-Region: prior forest fire susceptibility and risk studies for Uttarakhand, Himachal Pradesh and the Indian Himalaya (literature review in Phase 1; record each in `docs/literature.md` with what it did, data, validation, and metric).
+Region: prior forest fire susceptibility and risk studies for Uttarakhand and the wider Indian Himalaya (literature review in Phase 1; record each in `docs/literature.md` with what it did, data, validation, and metric).

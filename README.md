@@ -2,7 +2,7 @@
 
 **A Spatiotemporal Machine Learning Framework for Forest Fire Prediction and Early Warning in the Indian Himalayan Region**
 
-HIMFIRE predicts the probability of **satellite-observed** forest fire occurrence on a 1 km daily grid over Uttarakhand and Himachal Pradesh (2012–2025), at 24, 48 and 72 h horizons, and studies how well models transfer between the two states.
+HIMFIRE predicts the probability of **satellite-observed** forest fire occurrence on a 1 km daily grid over Uttarakhand (2012–2025), at 24, 48 and 72 h horizons, and studies how well models transfer between its Garhwal and Kumaon divisions.
 
 > Status: planning and scaffolding. No data has been downloaded and no model has been trained. There are no results yet.
 
@@ -10,19 +10,22 @@ HIMFIRE predicts the probability of **satellite-observed** forest fire occurrenc
 
 - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md): technical research blueprint (scope, grid, data, labels, features, models, validation protocol, experiments A–C, SHAP).
 - [`docs/PRD.md`](docs/PRD.md): product requirements (pipeline requirements, web app screens, API, milestones).
+- [`docs/SETUP.md`](docs/SETUP.md): Windows setup, credentials and Phase 1 download commands.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): scope changes and defaults.
 - [`CLAUDE.md`](CLAUDE.md): integrity rules for anyone (human or agent) writing code here.
 
 ## Frozen scope
 
 | Parameter | Choice |
 |-----------|--------|
-| Study area | Uttarakhand + Himachal Pradesh |
+| Study area | Uttarakhand (Himachal Pradesh as a later extension) |
 | Period | 2012–2025 |
 | Resolution | 1 km, daily (IST) |
 | Horizons | 24, 48, 72 h |
 | Primary models | XGBoost, LightGBM, CNN-LSTM, ConvLSTM (+ baselines) |
 | Explainability | SHAP |
-| Evaluation | Temporal and spatial holdouts, cross-regional transfer |
+| Evaluation | Temporal and spatial holdouts, Garhwal ↔ Kumaon transfer |
+| Data footprint | ~10 GB (estimate) |
 
 ## Repository layout
 

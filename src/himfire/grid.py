@@ -36,6 +36,11 @@ class HimfireGrid:
     n_rows: int
     cell_size: float = 1000.0
     crs: str = HIMFIRE_AEA
+    # Position inside the master grid (UK+HP). Cell ids are always master ids, so a region grid
+    # (e.g. Uttarakhand only) and the combined grid agree on every cell.
+    row_off: int = 0
+    col_off: int = 0
+    master_n_cols: int | None = None
 
     # ---------- construction ----------
     @classmethod
@@ -71,6 +76,37 @@ class HimfireGrid:
             cell_size=cell_size,
             crs=crs,
         )
+
+    def window(self, bbox_wsen: tuple[float, float, float, float]) -> HimfireGrid:
+        """Sub-grid covering ``bbox_wsen``, aligned to this grid's cells, keeping master ids."""
+        sub = HimfireGrid.from_bbox(bbox_wsen, self.cell_size, self.crs)
+        x_min = max(sub.x_min, self.x_min)
+        y_max = min(sub.y_max, self.y_max)
+        x_max = min(sub.x_min + sub.n_cols * self.cell_size, self.x_min + self.n_cols * self.cell_size)
+        y_min = max(sub.y_max - sub.n_rows * self.cell_size, self.y_max - self.n_rows * self.cell_size)
+        return HimfireGrid(
+            x_min=x_min,
+            y_max=y_max,
+            n_cols=round((x_max - x_min) / self.cell_size),
+            n_rows=round((y_max - y_min) / self.cell_size),
+            cell_size=self.cell_size,
+            crs=self.crs,
+            row_off=self.row_off + round((self.y_max - y_max) / self.cell_size),
+            col_off=self.col_off + round((x_min - self.x_min) / self.cell_size),
+            master_n_cols=self.master_n_cols or self.n_cols,
+        )
+
+    @classmethod
+    def for_region(cls, base_cfg: dict, region: str | None = None) -> HimfireGrid:
+        """Grid for a region preset in configs/base.yaml (default: ``active_region``)."""
+        sa = base_cfg["study_area"]
+        region = region or sa["active_region"]
+        size = base_cfg["grid"]["cell_size_m"]
+        crs = base_cfg["grid"]["crs_proj4"]
+        master = cls.from_bbox(tuple(sa["regions"][sa["master_region"]]["bbox_wsen"]), size, crs)
+        if region == sa["master_region"]:
+            return master
+        return master.window(tuple(sa["regions"][region]["bbox_wsen"]))
 
     # ---------- geometry ----------
     @property
@@ -115,11 +151,15 @@ class HimfireGrid:
         return self.xy_to_rowcol(x, y)
 
     def rowcol_to_id(self, row, col) -> np.ndarray:
+        """Local (row, col) -> master cell id."""
         row = np.asarray(row, dtype=np.int64)
         col = np.asarray(col, dtype=np.int64)
-        ids = row * self.n_cols + col
+        mcols = self.master_n_cols or self.n_cols
+        ids = (row + self.row_off) * mcols + (col + self.col_off)
         return np.where((row < 0) | (col < 0), -1, ids)
 
     def id_to_rowcol(self, cell_id) -> tuple[np.ndarray, np.ndarray]:
+        """Master cell id -> local (row, col)."""
         cell_id = np.asarray(cell_id, dtype=np.int64)
-        return cell_id // self.n_cols, cell_id % self.n_cols
+        mcols = self.master_n_cols or self.n_cols
+        return cell_id // mcols - self.row_off, cell_id % mcols - self.col_off

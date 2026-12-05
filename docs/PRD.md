@@ -17,7 +17,7 @@
 
 - Operational or emergency fire warnings, alerts, SMS or notifications.
 - Fire-spread simulation.
-- Regions beyond Uttarakhand and Himachal Pradesh.
+- Regions beyond Uttarakhand (Himachal Pradesh is the first planned extension).
 - Real-time ingestion of NRT data and NWP forecasts (designed for, not built).
 - User accounts or multi-tenant features.
 
@@ -54,7 +54,7 @@
 
 - Python 3.11+, packaged as `himfire` (`pyproject.toml`), CLI with Typer.
 - Configs in YAML, validated with pydantic.
-- Runs on one workstation with a single GPU (≥ 12 GB) and ~250 GB disk; tabular experiments run on CPU.
+- Runs on a laptop with ~25 GB free disk (data ~10 GB, estimate); tabular experiments on CPU; DL on a free Colab/Kaggle GPU or any ≥ 12 GB GPU.
 - `pytest` suite runs in < 2 minutes without network or data.
 - Credentials only through environment variables or tool config files outside the repo.
 - Code style: ruff + black; type hints on public functions.
@@ -103,14 +103,14 @@ The app is a **research dashboard**. Every screen shows a persistent footer: "Re
 
 - Full-height MapLibre map, basemap with terrain hillshade.
 - Layers (toggle + opacity): predicted probability (1 km raster, sequential colour ramp, legend with calibrated probability), risk category (Low / Moderate / High / Very high, thresholds from validation set, listed in legend), observed FIRMS detections for the label window (points), historical detection density, vegetation (NDMI), terrain (elevation, slope), forest-domain mask.
-- Filters: state, district; search box for district names.
+- Filters: division (Garhwal/Kumaon), district; search box for district names.
 - Click a cell: side panel with cell id, district, elevation, land cover, predicted probability per horizon, observed outcome (if in the past), top-5 SHAP drivers, link to Forecast and Explain for that cell.
 - High-risk clusters: toggle that outlines connected regions above the "Very high" threshold, with area and count.
 - Empty state: if no run has been exported, show "No predictions exported yet. Run `himfire export-app`." Never show placeholder rasters.
 
 ### Screen 2: Forecasting engine (`/forecast`)
 
-- Inputs: region (state/district/drawn polygon), horizon, model, date.
+- Inputs: region (division/district/drawn polygon), horizon, model, date.
 - Outputs: mean and max predicted probability over the region, share of cells in each risk category, observed detections in the window, comparison against the same date's climatology baseline (B0) and the region's historical distribution for that day of season (box plot).
 - Confidence: calibration curve for the selected model/horizon (from validation), and the model's test-set PR-AUC with CI, linked to Model Lab.
 - **Scenario mode (exploratory):** sliders to perturb weather inputs for the region (e.g. +2 °C Tmax, −10% RH, +5 km/h wind, 0 mm rain for 7 days) and recompute with tabular models. Clearly labelled "what-if on the model, not a forecast".
@@ -125,16 +125,16 @@ The app is a **research dashboard**. Every screen shows a persistent footer: "Re
 ### Screen 4: Model comparison laboratory (`/models`)
 
 - Table of runs from `results/index.parquet`: model, experiment, split, horizon, PR-AUC [95% CI], ROC-AUC, recall and precision at the validation threshold, false alarms per 1,000 cell-days, Brier, ECE, run id, git commit. Values come only from `metrics.json`. If a cell has no run, it shows "not run".
-- Filters: experiment (A/B/C), split, horizon, state.
+- Filters: experiment (A/B/C), split, horizon, division.
 - Charts: PR curves overlay, reliability diagrams, metric vs horizon, per-month PR-AUC.
-- Cross-region view (Experiment C): matrix of train-state × test-state with transfer gap.
+- Cross-region view (Experiment C): matrix of train-division × test-division (Garhwal/Kumaon) with transfer gap.
 - Ablation view: bar chart of PR-AUC by feature-group set.
 - Each row links to its run page: config, environment, data manifest hash, test-log entry.
 
 ### Screen 5: Explainability (`/explain`)
 
 - Global: grouped mean |SHAP| bar chart; beeswarm for top 20 features.
-- Seasonal and state-wise importance (small multiples by month, UK vs HP).
+- Seasonal and division-wise importance (small multiples by month, Garhwal vs Kumaon).
 - Dependence and interaction plots (humidity × wind × NDMI; wind by elevation band; slope).
 - Local: for a selected cell-day, waterfall plot of feature contributions.
 - Stability badge: shows Kendall τ across resamples; rankings with τ < 0.7 are greyed with a "not stable" note.
@@ -160,7 +160,7 @@ The app is a **research dashboard**. Every screen shows a persistent footer: "Re
 
 ### Database (PostGIS) tables
 
-`cells (cell_id, geom, state, district, forest_domain, static attrs)` · `runs (run_id, experiment, model, split, horizon, config jsonb, metrics jsonb, created_at, git_commit)` · `predictions (run_id, date, horizon, raster_uri)` · `detections (id, geom, ts_utc, day_ist, sensor, confidence, frp)` · `daily_env (cell_id, date, …)` partitioned by year (only for cells queried in the app, or served from Zarr) · `shap_global (run_id, feature, group, mean_abs, month, state)`.
+`cells (cell_id, geom, division, district, forest_domain, static attrs)` · `runs (run_id, experiment, model, split, horizon, config jsonb, metrics jsonb, created_at, git_commit)` · `predictions (run_id, date, horizon, raster_uri)` · `detections (id, geom, ts_utc, day_ist, sensor, confidence, frp)` · `daily_env (cell_id, date, …)` partitioned by year (only for cells queried in the app, or served from Zarr) · `shap_global (run_id, feature, group, mean_abs, month, division)`.
 
 ## 7. Milestones (12 weeks)
 
@@ -170,7 +170,7 @@ The app is a **research dashboard**. Every screen shows a persistent footer: "Re
 | 3–4 | M2 Geospatial processing | `cube.zarr` + `labels.zarr` built; masks; feature and leakage tests pass; variogram-based block size recorded |
 | 5–6 | M3 Baselines + Experiment A | B0–B3, LR, RF, XGB, LGBM runs on temporal and spatiotemporal splits; ablation A-abl |
 | 7–8 | M4 Experiment B | CNN, CNN-LSTM, ConvLSTM, 5 seeds, window ablation |
-| 9 | M5 Experiment C + SHAP + calibration | Transfer matrix; SHAP with stability gate; reliability diagrams |
+| 9 | M5 Experiment C + SHAP + calibration | Garhwal ↔ Kumaon transfer matrix; SHAP with stability gate; reliability diagrams |
 | 10–11 | M6 Web app | Six screens on exported runs; Docker Compose up |
 | 12 | M7 Paper + release | Draft paper; test log complete; README reproduction guide; tagged release |
 
@@ -187,10 +187,6 @@ The app is a **research dashboard**. Every screen shows a persistent footer: "Re
 | MODIS continuity late in record | VIIRS vegetation fallback |
 | Leakage discovered late | Leakage tests in CI from M2; test log discipline |
 
-## 9. Open questions for Sam
+## 9. Decisions log (see `docs/DECISIONS.md`)
 
-1. Repository licence (MIT / Apache-2.0 for code; CC-BY-4.0 for docs?). Data licences follow each source.
-2. Compute: is a GPU workstation available, or should DL runs target Colab/Kaggle or a cloud GPU?
-3. Boundary source: can you obtain Survey of India / Bhuvan state boundaries, or use geoBoundaries with a disclaimer?
-4. Hosting for the dashboard (local only, or a public demo?).
-5. Target venue for the paper (journal vs conference) affects page budget and figure plan.
+Defaults chosen 2026-12-05, changeable by Sam: MIT licence for code and CC-BY-4.0 for docs; tabular models on CPU and DL on a free Colab/Kaggle GPU; geoBoundaries with a disclaimer until Survey of India boundaries are available; dashboard runs locally via Docker Compose; target a journal paper.

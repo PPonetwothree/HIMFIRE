@@ -88,5 +88,5 @@ groups:
   C:
     - {name: doy_sin, window_days: [0, 0]}
     - {name: doy_cos, window_days: [0, 0]}
-    - {name: state_is_uk, static: true, exclude_in: [cross_regional]}
+    - {name: division_is_garhwal, static: true, exclude_in: [cross_regional]}
 forbidden_features: [lat, lon, x, y, cell_id, block_id]

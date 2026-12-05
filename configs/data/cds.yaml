@@ -1,5 +1,5 @@
 # BLUEPRINT §4.2. Needs cdsapi>=0.7.7 and ~/.cdsapirc; accept each licence on the CDS site first.
-area_nwse: [33.5, 75.3, 28.5, 81.3]
+# area comes from the active region in configs/base.yaml
 out_dir: data/raw/cds
 datasets:
   era5_land:
@@ -13,9 +13,12 @@ datasets:
     id: reanalysis-era5-land
     variables: [geopotential]   # invariant; request a single time step
   cems_fwi:
-    id: cems-fire-historical-v1   # VERIFY id and request keys at download time
+    id: cems-fire-historical-v1   # hosted on EWDS: https://ewds.climate.copernicus.eu/api
+    api_url: https://ewds.climate.copernicus.eu/api
+    system_version: "4_1"
+    grid: "0.25/0.25"            # native ~31 km; coarse, used as baseline + features
     variables: [fire_weather_index, fine_fuel_moisture_code, duff_moisture_code,
-                drought_code, initial_spread_index, build_up_index]
+                drought_code, initial_fire_spread_index, build_up_index]
 downscaling:
   lapse_rate_k_per_km: -6.5
   apply_lapse_rate: true       # ablation switch

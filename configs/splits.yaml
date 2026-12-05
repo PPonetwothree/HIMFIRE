@@ -10,7 +10,9 @@ spatial:
   buffer_km: 10
   assign: balance_positives_and_state
 cross_regional:
-  pairs: [[UK, HP], [HP, UK]]
+  regions_by: division        # Garhwal / Kumaon (district -> division map in base.yaml)
+  pairs: [[garhwal, kumaon], [kumaon, garhwal]]
+  boundary_buffer_km: 10
   reference: pooled
 loso:
   years: [2012, 2022]
