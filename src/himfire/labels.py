@@ -50,11 +50,15 @@ def label_new(fire: np.ndarray, horizon_h: int, neighbourhood: int = 3, lookback
     Days before the start of the record count as invalid (NaN).
     """
     y_any = label_any(fire, horizon_h)
-    nb = _neighbourhood_max(fire, neighbourhood)  # (T, R, C)
+    nb = _neighbourhood_max(fire, neighbourhood)  # (T, R, C), NaN treated as 0 here
+    # any invalid (outage) day in the neighbourhood makes "no prior fire" unknowable
+    nb_invalid = _neighbourhood_max(np.isnan(fire).astype(float), neighbourhood) > 0
     T = fire.shape[0]
     recent = np.full(fire.shape, np.nan, dtype=float)
     for t in range(lookback_days - 1, T):
-        recent[t] = nb[t - lookback_days + 1 : t + 1].max(axis=0)
+        window = slice(t - lookback_days + 1, t + 1)
+        r = nb[window].max(axis=0)
+        recent[t] = np.where(nb_invalid[window].any(axis=0), np.nan, r)
     out = y_any * (1.0 - recent)
     out[np.isnan(recent)] = np.nan
     return out

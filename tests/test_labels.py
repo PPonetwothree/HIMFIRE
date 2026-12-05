@@ -47,3 +47,12 @@ def test_new_fire_excludes_ongoing():
     assert y[3, 2, 2] == 0
     # corner fire on day 7 with no recent neighbours -> new (issue day 6)
     assert y[6, 0, 0] == 1
+
+
+def test_new_fire_unknown_when_lookback_has_outage():
+    f = np.zeros((8, 5, 5))
+    f[2] = np.nan            # outage inside the lookback for issue day 3
+    f[4, 2, 2] = 1
+    y = label_new(f, 24, neighbourhood=3, lookback_days=3)
+    assert np.isnan(y[3, 2, 2])  # could have been burning during the outage
+    assert np.isnan(y[4]).all() and y[5, 2, 2] == 0  # day 5 lookback (3..5) is clean

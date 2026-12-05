@@ -60,3 +60,17 @@ def test_leakage_check_catches_future_window():
 def test_probability_correction():
     # model trained with negatives kept at 1/20 -> weight 20
     assert np.isclose(correct_subsampled_probability(0.5, 20), 1 / 21)
+
+
+def test_fire_history_respects_outages():
+    from himfire.features.fire_history import days_since_detection, detections_in_neighbourhood
+
+    f = np.zeros((6, 3, 3))
+    f[0, 1, 1] = 1
+    f[2] = np.nan
+    nb = detections_in_neighbourhood(f, 3, 2)
+    assert np.isnan(nb[2]).all() and np.isnan(nb[3]).all() and nb[4, 1, 1] == 0
+    ds = days_since_detection(f, cap=10)
+    assert ds[1, 1, 1] == 1 and np.isnan(ds[3, 1, 1])
+    f[4, 1, 1] = 1
+    assert days_since_detection(f, cap=10)[4, 1, 1] == 0
